@@ -1,0 +1,39 @@
+SANDFALL 1.0 - Sand-Block-Spiel fuer GeoWorks 1 (Ensemble 1.2 / 1.28)
+======================================================================
+
+INSTALLATION
+  1. GeoWorks beenden.
+  2. SANDFALL.GEO nach GEOWORKS\WORLD kopieren
+     (englische Ausgabe: SANDFAEN.GEO).
+  3. GeoWorks starten, Sandfall im GeoManager doppelklicken.
+
+SPIELREGELN
+  Rechts liegen drei Formen aus Sand, jede in einer Farbe. Man laesst sie
+  nacheinander auf das Spielfeld fallen; dort zerrieseln sie zu
+  Sandbergen. Reicht eine Farbe ohne Unterbrechung von der linken bis zur
+  rechten Wand (die Koerner beruehren sich, auch schraeg ueber Eck),
+  verschwindet dieser Sand. Der Sand darueber rutscht nach und kann eine
+  Kette ausloesen. Bleibt nach einem Wurf Sand ueber der roten Linie
+  liegen, ist das Spiel vorbei.
+
+  Punkte: 6 je Block einer Form, 1 je verschwundenem Korn mal der Runde
+  der Kette. Ab 10000 Punkten kommt Orange dazu, ab 30000 Lila.
+  Der Rekord steht in GEOWORKS\STATE\SANDFALL.SCO.
+
+BEDIENUNG
+  Klick auf eine Form / 1 2 3   Form waehlen
+  Ziehen und loslassen          Form folgt der Maus und faellt
+  Loslassen ueber der Ablage    abbrechen
+  Pfeil links / rechts          Form verschieben
+  Leertaste, Eingabe, Pfeil ab  fallen lassen
+  Pfeil auf                     naechste Form
+  N                             neues Spiel
+  Menue Spiel: Neues Spiel, Info ueber Sandfall, Verlassen (F3)
+  Menue Hilfe: Hilfe zu Sandfall (Esc schliesst)
+
+BILDSCHIRMFUELLEND
+  Das Fenster laesst sich vergroessern und maximieren; das Spielfeld
+  waechst mit. Mit einem 64K-Farben-Treiber (BB72_64, BB96_64, BB120_64,
+  VESA64K) haben die Koerner feine Schattierungen.
+
+Copyright 2026 Johannes Moeller, Syhra - Apache-Lizenz 2.0

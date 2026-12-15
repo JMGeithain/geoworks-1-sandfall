@@ -1,0 +1,49 @@
+# Sandfall Hilfe -> echtes Hilfefenster (tools/gen_helptext.py).
+# Zeilen: "H " Ueberschrift, "T " Text, "B " Aufzaehlung, "C " Fortsetzung
+# einer Aufzaehlung, "S " hervorgehobene Zeile, leere Zeile = Absatzende.
+S Zum Blättern in dieser Hilfe…
+B Die Bildlaufleiste rechts benutzen oder die Knöpfe Seite hoch und Seite runter unten im Fenster. Schließen oder Esc beendet die Hilfe.
+
+H WORUM GEHT ES?
+T Rechts liegen drei Formen aus Sand, jede in einer Farbe. Man lässt
+T sie nacheinander auf das Spielfeld fallen. Dort zerrieseln sie und
+T bilden bunte Sandberge.
+
+T Reicht eine Farbe ohne Unterbrechung von der linken bis zur rechten
+T Wand, verschwindet dieser ganze Sand. Die Körner müssen sich dabei
+T berühren – auch schräg über Eck zählt. Der Sand darüber rutscht nach
+T und kann wieder eine durchgehende Farbe bilden: Das gibt eine Kette,
+T und jede weitere Stufe der Kette zählt mehr.
+
+T Bleibt nach einem Wurf Sand über der roten Linie liegen, ist das
+T Spiel vorbei.
+
+H SO WIRD GESPIELT
+B Eine Form rechts anklicken (oder die Tasten 1, 2, 3). Sie erscheint
+C über dem Spielfeld.
+B Mit gedrückter Maustaste aufs Spielfeld ziehen und loslassen: Die
+C Form fällt an dieser Stelle hinunter.
+B Oder: Pfeiltasten links und rechts verschieben die Form, Leertaste,
+C Eingabe oder Pfeil nach unten lassen sie fallen. Pfeil nach oben
+C wählt die nächste Form.
+B Sind alle drei Formen verbraucht, kommen drei neue.
+
+H PUNKTE UND STUFEN
+B Jede Form bringt 6 Punkte je Block.
+B Jedes verschwundene Sandkorn bringt einen Punkt, in einer Kette
+C mal der Stufe der Kette (zweite Runde doppelt usw.).
+B Ab 10000 Punkten kommt eine fünfte Farbe (Orange) hinzu, ab 30000
+C eine sechste (Lila).
+B Der Rekord wird in GEOWORKS\STATE\SANDFALL.SCO gespeichert.
+
+H FENSTER
+T Das Spielfeld passt sich der Fenstergröße an. Am schönsten ist es
+T mit vergrößertem (maximiertem) Fenster. Mit einem Bildschirmtreiber
+T für 64K oder mehr Farben haben die Sandkörner feine Schattierungen.
+
+H TASTEN
+B 1 2 3: Form wählen, Pfeil nach oben: nächste Form
+B Pfeil links / rechts: Form verschieben
+B Leertaste, Eingabe, Pfeil nach unten: fallen lassen
+B N: neues Spiel (auch im Menü Spiel)
+B F3: Verlassen

@@ -1,0 +1,6 @@
+out/
+__pycache__/
+tests/out/
+tests/g.bin
+tests/g.map
+app/lang.inc

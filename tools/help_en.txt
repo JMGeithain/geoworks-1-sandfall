@@ -1,0 +1,45 @@
+# Sandfall help -> real help window (tools/gen_helptext.py).
+S To scroll through this help…
+B Use the scroll bar at the right or the buttons Page Up and Page Down at the bottom. Close or Esc ends the help.
+
+H WHAT IS IT ABOUT?
+T Three pieces of sand lie at the right, each in one colour. Drop them
+T one after another onto the board. There they crumble and build
+T colourful hills of sand.
+
+T When one colour reaches without a gap from the left to the right wall,
+T all of that sand vanishes. The grains must touch each other – across a
+T corner counts as well. The sand above slides down and may make another
+T unbroken colour: that is a chain, and every further round of the chain
+T counts more.
+
+T When sand stays above the red line after a drop, the game is over.
+
+H HOW TO PLAY
+B Click a piece at the right (or press 1, 2, 3). It appears above the
+C board.
+B Drag it onto the board with the mouse button held and let go: the
+C piece falls at that place.
+B Or: the left and right arrow keys move the piece, Space, Enter or
+C the down arrow drop it. The up arrow picks the next piece.
+B When all three pieces are used, three new ones come.
+
+H POINTS AND LEVELS
+B Every piece gives 6 points per block.
+B Every vanished grain gives one point, in a chain times the round of
+C the chain (second round double and so on).
+B From 10000 points a fifth colour (orange) comes in, from 30000 a
+C sixth (purple).
+B The best score is kept in GEOWORKS\STATE\SANDFALL.SCO.
+
+H WINDOW
+T The board follows the size of the window. It looks best with the
+T window maximized. With a screen driver for 64K or more colours the
+T grains have fine shades.
+
+H KEYS
+B 1 2 3: pick a piece, up arrow: next piece
+B Left / right arrow: move the piece
+B Space, Enter, down arrow: drop it
+B N: new game (also in the Game menu)
+B F3: Exit
