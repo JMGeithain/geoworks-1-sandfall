@@ -31,6 +31,21 @@
 ;  * As in Snake, Sarkwo and GeoArrows the code resource is writable and
 ;    stays resident: the game variables live in CS-relative memory; the
 ;    grain arrays are in a locked memory block (MemAlloc, as in GeoMaler).
+; ---------------------------------------------------------------------------
+; Lesehilfe (deutsch, ergaenzt): Prozess und Vis-Objekt wie in Sarkwo: Der
+; Prozess besitzt den Info-Dialog, das Spiel ist das Vis-Objekt
+; (vis_class_table: Zeichnen, Expose, Tasten, Maus runter/hoch, Ziehen,
+; Zeiger, Menue Neues Spiel). VIS_ENTER sichert DS:SI in V_ODS/V_OSI. Die
+; Koerner liegen nicht in CS-Variablen, sondern in einem gesperrten
+; Speicherblock (gseg/ghan, init_game): O_GRID ist das Feld (GW x GH Byte),
+; O_SHOWN der zuletzt gemalte Stand, O_QUEUE die Warteschlange der
+; Flutfuellung, O_OVL die Vorschau der gewaehlten Form ueber dem Feld.
+; Zellwert: Bits 0..2 Farbe 1..6 (7 = weisses Blinken), Bit 3 dunkles Korn,
+; C_MARK/C_SEEN die Merker der Abrechnung. Ablauf eines Zuges in drop: Form
+; als Koerner ins Feld stempeln, settle laesst sie fallen, find_clears sucht
+; Wand-zu-Wand-Flaechen, flash_clears laesst sie verschwinden, danach faellt
+; der Sand erneut (Kette), bis nichts mehr wegfaellt.
+; ---------------------------------------------------------------------------
 %include "ensemble12.inc"
 %include "lang.inc"
 %define PROCESS_CLASS 0x40
@@ -94,6 +109,8 @@
 %define VIS_CHUNK 0x22
 %define MRF_PROCESSED 0x8000
 
+; VIS_ENTER/FILL wie in Sarkwo/Net: Objektadresse sichern, DS auf die
+; Prozessdaten; FILL ist fill_rect mit vier Konstanten.
 %macro VIS_ENTER 0
  mov [es:V_ODS],ds
  mov [es:V_OSI],si
@@ -119,6 +136,10 @@ G1_METHOD 0x0c03, info_menu
 G1_METHOD 0x0c04, info_ok
 ; Messages of our Vis object: draw, exposed, keys, mouse button down / up,
 ; drag, pointer, "Neues Spiel" (menu, 0C20h)
+; Methodentabelle des Vis-Objekts: Nachrichtennummern und Handler in gleicher
+; Reihenfolge, darunter Maus runter (00C3h), hoch (00C4h), Ziehen (00CBh),
+; Zeiger (007Ah) und Neues Spiel (0C20h); die Nummern muessen zur Oberflaeche
+; in postbuild.pl passen.
 vis_class_table:
  db 'G1VISCLS'
  dw 8
@@ -157,6 +178,11 @@ view_closed:
 
 ; ---------------------------------------------------------------- info dialog
 ; Taken over unchanged from Sarkwo 1.2 (GeoArrows 1.2, BeispielApp 2.4).
+; Info-Dialog (aus Sarkwo uebernommen): V_INFO setzen, GenSummons oeffnen, ESC
+; schliesst ihn (info_kbd), andere Tasten weiter.
+; info_exposed/info_bounds/info_paint malen die info_tab-Zeilen (Groesse, Y,
+; Text; 1 = Logo, 0 = Ende) zentriert mit den Berkeley-Breiten aus
+; berkwidth.inc; info_font merkt die Tabelle.
 info_menu:
  mov word [V_INFO],1
  mov ax,0x4197                    ; MSG_GEN_INTERACTION_INITIATE
@@ -413,6 +439,12 @@ info_tab:
  db 0
 
 ; ---------------------------------------------------------------- vis
+; Zeichnen: V_WIN=1 erlaubt spaeteres Malen ausserhalb. Beim ersten Mal
+; init_game (Speicher, Echtfarben-Erkennung, Rekord, neues Spiel); schlaegt
+; die Speicheranforderung fehl, bleibt inited=0 und es wird nur eine
+; Holzflaeche gemalt statt abzustuerzen. Sonst Fenster vermessen, Layout
+; rechnen, alles malen. Das Layout wird bei jedem Zeichnen neu gerechnet,
+; damit Vergroessern und Maximieren das Feld mitwachsen lassen.
 vis_draw:
  VIS_ENTER
  mov word [V_WIN],1
@@ -549,6 +581,11 @@ vis_kbd_char:
 ; picks it, a click on the board takes the picked piece there; both hold
 ; the mouse until the button is released (vis_end_select drops the piece
 ; when the mouse is over the board then).
+; Maus runter: Koordinaten auf Fensterursprung beziehen (ox/oy). Nach
+; Spielende startet jeder Klick neu. Klick auf eine Ablage waehlt die Form,
+; Klick aufs Feld nimmt die gewaehlte Form dorthin; in beiden Faellen wird die
+; Maus festgehalten (grab_mouse), damit vis_ptr auch ausserhalb des Fensters
+; das Ziehen weiterverfolgt.
 vis_start_select:
  VIS_ENTER
  cmp byte [cs:inited],0
@@ -885,6 +922,13 @@ show_piece:
 ; ---------------------------------------------------------------- pieces
 ; The picked piece above the red line into the overlay (O_OVL); nothing
 ; when no piece is picked or the game is over.
+; Vorschau ueber der roten Linie: Overlay loeschen und die Form dorthin
+; stempeln; ohne Auswahl oder nach Spielende bleibt es leer. stamp_piece ist
+; dieselbe Routine fuer Vorschau (O_OVL) und Fallenlassen (O_GRID),
+; unterschieden nur durch stbase: Jeder Block wird BS x BS Koerner, die
+; Unterkante der Form liegt auf Zeile RL-1, dunkle Koerner kommen aus der
+; speckle-Tabelle (Index aus Kornposition und Blocknummer, damit nicht jeder
+; Block gleich aussieht). ES zeigt dabei auf den Koernerblock.
 build_ovl:
  mov es,[cs:gseg]
  mov di,O_OVL
@@ -984,6 +1028,11 @@ stamp_piece:
  ret
 
 ; ---------------------------------------------------------------- game
+; Einmalige Einrichtung: Koernerblock anfordern (MemAlloc, CX= 0C000h heisst
+; genullt und gesperrt, Annahme aus dem Kopf), Zufallskeim aus dem
+; BIOS-Tickzaehler (ungerade gemacht, damit er nie 0 ist), Echtfarben aus
+; GEOS.INI erkennen, Rekord laden und das erste Spiel aufbauen. Fehler beim
+; Speicher: inited bleibt 0.
 init_game:
  mov ax,BLKSIZE
  mov cx,0xc000
@@ -1005,6 +1054,10 @@ init_game:
 .r:
  ret
 
+; Neues Spiel: Nur das Feld loeschen (O_GRID), Punkte und Gewinn auf 0,
+; Spielende und Ziehen zurueck, neue Ablage wuerfeln, erste Form waehlen und
+; mittig ueber dem Feld zeigen. Der Rekord und der gezeigte Stand O_SHOWN
+; bleiben; paint_all gleicht ab.
 new_game:
  mov es,[cs:gseg]
  xor di,di
@@ -1025,6 +1078,15 @@ new_game:
  jmp build_ovl
 
 ; Space, release over the board: the picked piece falls as sand.
+; Fallen lassen, der ganze Zug: Form ins Feld stempeln, Ablage als verbraucht
+; markieren, Punkte fuer die Bloecke (6 je Block, Gestaltungswert), Vorschau
+; loeschen und sofort malen, damit die Form sichtbar wird, bevor sie faellt.
+; Dann settle, und in der Kette: find_clears meldet die Kornzahl der
+; Wand-zu-Wand-Flaechen, Punkte sind Kornzahl mal Kettenstufe (chain waechst
+; je Runde), flash_clears laesst sie verschwinden, settle laesst nachfallen.
+; Bleibt danach Sand ueber der roten Linie (Zeilen 0..RL-1 nicht leer), ist
+; das Spiel vorbei. Sonst Stufe/Rekord pflegen und die naechste freie Form
+; waehlen; ist die Ablage leer, neu wuerfeln.
 drop:
  cmp byte [cs:over],0
  jne .r
@@ -1161,6 +1223,13 @@ rand_mod:
 ; otherwise it slides to a free cell diagonally below (the side to try
 ; first alternates). Rows from the bottom up, so a grain moves once per
 ; step; the direction of each row alternates as well. moved = 1 if any.
+; Ein Sandschritt: Zeilen von unten nach oben, damit ein Korn pro Schritt nur
+; eine Zeile faellt und nicht durchrutscht. Die Laufrichtung jeder Zeile
+; wechselt mit tick und Zeile, damit Haeufen nicht einseitig wachsen. Korn
+; faellt gerade, wenn darunter frei ist; sonst diagonal, wobei die zuerst
+; versuchte Seite mit Spalte und tick wechselt (try_left/try_right pruefen
+; Rand und Zielzelle und melden Erfolg im CF). moved sagt settle, ob sich noch
+; etwas bewegt hat.
 sand_step:
  mov es,[cs:gseg]
  mov byte [cs:moved],0
@@ -1244,6 +1313,10 @@ try_right:
  ret
 
 ; Let the sand fall until it rests: two steps per frame.
+; Fallen lassen bis zur Ruhe: Zwei Schritte je Bild und ein Tick Schlaf
+; dazwischen (Erfahrungswerte fuer Tempo und Flackerfreiheit), MAXSTEP ist die
+; Sicherheitsgrenze, falls je ein Korn ewig rutschen sollte. Am Ende ein
+; letztes Bild mit dem Ruhezustand.
 settle:
  mov word [cs:nstep],0
 .l:
@@ -1262,6 +1335,15 @@ settle:
 
 ; Patches of one colour (grains touching, also diagonally) that reach from
 ; the left wall to the right wall get C_MARK. AX = number of marked grains.
+; Wand-zu-Wand-Flaechen suchen, Farbe fuer Farbe: Start ist jede Zelle der
+; linken Wand mit dieser Farbe; von dort Flutfuellung ueber alle acht Nachbarn
+; (auch diagonal zaehlt als verbunden), C_SEEN markiert Besuchte, die
+; Warteschlange behaelt alle Zellen der Flaeche. Erreicht eine Zelle die
+; rechte Wand (Spalte GW-1), bekommen alle Zellen der Warteschlange C_MARK und
+; zaehlen mit. Wichtig: Nur Flaechen mit linker Wand koennen beide Waende
+; verbinden, deshalb genuegt der Start an der linken Wand. Am Ende werden alle
+; C_SEEN-Bits wieder geloescht, C_MARK bleibt fuer flash_clears stehen.
+; Rueckgabe AX ist die Kornzahl.
 find_clears:
  mov es,[cs:gseg]
  mov word [cs:fctotal],0
@@ -1507,6 +1589,15 @@ win_bounds:
 
 ; Grain size g from the window: the board as high as possible, the panel
 ; of PW pixels at the right. Board and panel are centred together.
+; Layout aus der Fenstergroesse: Korngroesse g ist das Minimum aus dem, was
+; Hoehe und Breite hergeben (Panel PW und Raender vorher abgezogen),
+; mindestens 1. Die rote Linie bekommt lg = g/4+1 Pixel Hoehe extra, Zeilen
+; darunter ruecken um lg nach unten (row_y). Feld und Panel werden zusammen
+; zentriert, aber nie ueber den Mindestrand hinaus. Die Ablagefaecher teilen
+; die Resthoehe durch drei, gedeckelt auf Panelbreite und mit Mindestgroesse;
+; tg ist die Korngroesse in der Ablage. Alle Rand- und Abstandsmasse sind
+; Gestaltungswerte. laid=1 erlaubt ab jetzt das Malen ausserhalb von
+; MSG_VIS_DRAW.
 layout:
  mov ax,[cs:vh]
  sub ax,2*MARG+2*FR+2
@@ -1666,6 +1757,14 @@ paint_line:
  jmp fill_rect
 
 ; Draw every cell whose shown value differs, in runs of equal value.
+; Nur Aenderungen malen: Zeile fuer Zeile wird der anzuzeigende Wert
+; (cell_disp) mit O_SHOWN verglichen; gleiche Werte in einer Zeile werden zu
+; einem Lauf zusammengefasst und als ein Rechteck gemalt (draw_run), O_SHOWN
+; wird dabei mitgefuehrt. Das ist der Grund, warum Fallen und Ziehen nicht
+; flackern: Unveraenderte Koerner werden gar nicht erst angefasst. cell_disp
+; nimmt leere Zellen ueber der Linie aus der Vorschau, blinkende aus C_MARK
+; und maskiert sonst mit dmask (ohne Echtfarben faellt das Dunkel- Bit weg,
+; damit die Palettenfarbe stimmt).
 render_diff:
  mov es,[cs:gseg]
  xor si,si
@@ -1765,6 +1864,11 @@ row_y:
 
 ; AL = colour number (coltab): area colour as RGB with a true colour
 ; driver, else the GEOS palette index. Skipped when it is set already.
+; Farbe setzen: coltab hat je Farbe sechs Byte (RGB, Palettenindex, Fuellung).
+; Mit Echtfarben-Treiber geht RGB mit AH=80h an den Kern, sonst nur der
+; Palettenindex. lastc merkt die zuletzt gesetzte Farbe; gleiches nochmal zu
+; setzen wird uebersprungen, weil render_diff viele Laeufe derselben Farbe
+; malt.
 set_ucolor:
  cmp al,[cs:lastc]
  je .r
@@ -1929,6 +2033,12 @@ num_line:
  jmp buf_draw
 
 ; The panel: title, score, record, level, status, tray, hints.
+; Seitenleiste: Holzgrund nur rechts vom Feld, Titel, Punkte, Rekord, Stufe
+; mit Farbenzahl, darunter entweder Spielende oder der letzte Gewinn, dann die
+; drei Ablagefaecher und die Hinweise (nach Spielende die andere Liste).
+; paint_slot malt ein Fach: gewaehlt hell mit weissem Rahmen, sonst dunkel;
+; die Form darin zentriert in Ablage-Korngroesse tg, dunkle Koerner nur mit
+; Echtfarben, weil die Palette sie nicht unterscheiden kann.
 paint_panel:
  mov al,K_WOOD
  call set_ucolor
@@ -2231,6 +2341,15 @@ paint_slot:
 ; ---------------------------------------------------------------- colours
 ; true colour driver? GEOS.INI [screen 0] device line names 64K, 32K, ...
 ; (as GeoMaler; read into the grain block, which is still free)
+; Echtfarben-Erkennung: GEOS.INI ins Hauptverzeichnis wechseln, Datei in den
+; noch freien Koernerblock lesen (O_SHOWN-Bereich, INI_MAX Byte) und den
+; Abschnitt [SCREEN 0] suchen; in dessen DEVICE-Zeile nach einem der
+; Schluesselwoerter aus k_list sehen (64K, 32K, TRUECOLOR usw.). Treffer setzt
+; tc=1 und dmask=0Fh, damit dunkle Koerner sichtbar bleiben; sonst
+; Palettenbetrieb. line_has sucht ein Wort in einer Zeile,
+; Gross-/Kleinschreibung egal; next_line springt zur naechsten Zeile. Das
+; Verzeichnis wird per FilePushDir/FilePopDir gerettet und wiederhergestellt,
+; auch bei jedem Fehlerausgang.
 detect_tc:
  mov byte [cs:tc],0
  mov byte [cs:dmask],7
